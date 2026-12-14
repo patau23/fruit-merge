@@ -4,7 +4,11 @@ import { getFruit, MAX_FRUIT_LEVEL } from '@/game/constants/fruits';
 import { MAX_MERGE_BONUS } from '@/game/constants/gameplay';
 import { type Mergeable, resolveMerge, tryReserveMerge } from '@/game/systems/merge-rules';
 
-const fruit = (level: number): Mergeable => ({ level, isMerging: false });
+const fruit = (level: number, isFrozen = false): Mergeable => ({
+  level,
+  isFrozen,
+  isMerging: false,
+});
 
 describe('tryReserveMerge', () => {
   it('reserves two equal fruits', () => {
@@ -19,6 +23,13 @@ describe('tryReserveMerge', () => {
     const b = fruit(3);
     expect(tryReserveMerge(a, b)).toBe(false);
     expect(a.isMerging || b.isMerging).toBe(false);
+  });
+
+  it('never merges a frozen fruit', () => {
+    const a = fruit(3);
+    const frozen = fruit(3, true);
+    expect(tryReserveMerge(a, frozen)).toBe(false);
+    expect(a.isMerging).toBe(false);
   });
 
   it('ignores a fruit paired with itself', () => {

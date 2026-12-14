@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-import { GAME_WIDTH } from '@/game/constants/display';
+import { GAME_HEIGHT, GAME_WIDTH } from '@/game/constants/display';
 import { fruitTextureKey, getFruit, SPAWN_WEIGHTS } from '@/game/constants/fruits';
 import { DROP_COOLDOWN_MS, KEYBOARD_AIM_SPEED } from '@/game/constants/gameplay';
 import { CONTAINER, DROP_Y } from '@/game/constants/layout';
@@ -17,6 +17,14 @@ export interface DropCallbacks {
   onDrop(level: number, x: number, y: number): void;
   /** The upcoming fruit (shown in the HUD preview) changed. */
   onNextChanged(level: number): void;
+}
+
+export interface DropOptions {
+  /** World Y of the top of the screen; the held fruit hangs relative to it. Default: 0. */
+  readonly getViewTop?: () => number;
+  /** Restore the fruit in hand and the upcoming one (e.g. from a save). */
+  readonly initialLevels?: { readonly current: number; readonly next: number };
+  readonly random?: () => number;
 }
 
 /** Keeps the aimed x position inside the container for a fruit of the given radius. */
@@ -45,16 +53,21 @@ export class DropSystem {
     right: Phaser.Input.Keyboard.Key[];
   } = { left: [], right: [] };
 
+  private readonly random: () => number;
+  private readonly getViewTop: () => number;
+
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly callbacks: DropCallbacks,
-    private readonly random: () => number = Math.random,
+    options: DropOptions = {},
   ) {
-    this.currentLevel = this.pickLevel();
-    this.nextLevel = this.pickLevel();
+    this.random = options.random ?? Math.random;
+    this.getViewTop = options.getViewTop ?? (() => 0);
+    this.currentLevel = options.initialLevels?.current ?? this.pickLevel();
+    this.nextLevel = options.initialLevels?.next ?? this.pickLevel();
 
     this.guide = scene.add.graphics().setDepth(1);
-    this.held = scene.add.image(this.aimX, DROP_Y, fruitTextureKey(this.currentLevel));
+    this.held = scene.add.image(this.aimX, this.dropY, fruitTextureKey(this.currentLevel));
     this.held.setScale(FRUIT_BASE_SCALE).setDepth(2);
 
     this.bindPointer();
@@ -64,6 +77,15 @@ export class DropSystem {
 
   get upcomingLevel(): number {
     return this.nextLevel;
+  }
+
+  /** The fruit in hand (during the cooldown: the one that is about to appear). */
+  get heldLevel(): number {
+    return this.currentLevel;
+  }
+
+  private get dropY(): number {
+    return this.getViewTop() + DROP_Y;
   }
 
   setEnabled(enabled: boolean): void {
@@ -146,22 +168,24 @@ export class DropSystem {
     if (!this.enabled || !this.isHolding) {
       return;
     }
-    const radius = getFruit(this.currentLevel).radius;
-    const x = clampAim(this.aimX, radius);
+    const level = this.currentLevel;
+    const x = clampAim(this.aimX, getFruit(level).radius);
     this.isHolding = false;
     this.held.setVisible(false);
-    this.callbacks.onDrop(this.currentLevel, x, DROP_Y);
+
+    // Advance the queue right away (so it can be saved at any moment);
+    // the cooldown only delays showing the next fruit in hand.
+    this.currentLevel = this.nextLevel;
+    this.nextLevel = this.pickLevel();
+    this.callbacks.onDrop(level, x, this.dropY);
+    this.callbacks.onNextChanged(this.nextLevel);
 
     this.scene.time.delayedCall(DROP_COOLDOWN_MS, () => {
-      this.advanceQueue();
+      this.showHeld();
     });
   }
 
-  private advanceQueue(): void {
-    this.currentLevel = this.nextLevel;
-    this.nextLevel = this.pickLevel();
-    this.callbacks.onNextChanged(this.nextLevel);
-
+  private showHeld(): void {
     this.isHolding = true;
     this.held.setTexture(fruitTextureKey(this.currentLevel));
     this.held.setVisible(this.enabled);
@@ -180,7 +204,7 @@ export class DropSystem {
   private refreshHeld(): void {
     const radius = getFruit(this.currentLevel).radius;
     this.aimX = clampAim(this.aimX, radius);
-    this.held.setX(this.aimX);
+    this.held.setPosition(this.aimX, this.dropY);
     this.drawGuide(radius);
   }
 
@@ -190,9 +214,10 @@ export class DropSystem {
     if (!this.isHolding) {
       return;
     }
+    const bottom = Math.min(CONTAINER.bottom, this.getViewTop() + GAME_HEIGHT);
     this.guide.lineStyle(2, 0xffffff, 0.25);
-    for (let y = DROP_Y + radius + 4; y < CONTAINER.bottom; y += GUIDE_DASH + GUIDE_GAP) {
-      this.guide.lineBetween(this.aimX, y, this.aimX, Math.min(y + GUIDE_DASH, CONTAINER.bottom));
+    for (let y = this.dropY + radius + 4; y < bottom; y += GUIDE_DASH + GUIDE_GAP) {
+      this.guide.lineBetween(this.aimX, y, this.aimX, Math.min(y + GUIDE_DASH, bottom));
     }
   }
 

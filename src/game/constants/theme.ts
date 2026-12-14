@@ -16,4 +16,9 @@ export const Colors = {
   button: 0xffb347,
   buttonHover: 0xffc874,
   buttonText: '#3a1f00',
+  buttonSecondary: 0x463f7d,
+  buttonSecondaryHover: 0x57509a,
+  buttonSecondaryText: '#ffffff',
+  iconButton: 0xffffff,
+  hudShade: 0x14122a,
 } as const;

@@ -15,8 +15,12 @@ export class Fruit extends Phaser.Physics.Matter.Image {
   readonly spawnedAt: number;
   /** Set once the fruit is queued for a merge, so it cannot take part in a second one. */
   isMerging = false;
-  /** How long the fruit has continuously stayed above the danger line, in ms. */
+  /** How long the fruit has continuously stayed above the danger line, in ms (classic mode). */
   timeAboveLine = 0;
+  /** How long the fruit has been (nearly) motionless, in ms. */
+  restingMs = 0;
+  /** Frozen fruits are static bodies hidden below the screen (tower mode); they never merge. */
+  isFrozen = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, level: number) {
     const definition = getFruit(level);
@@ -44,5 +48,22 @@ export class Fruit extends Phaser.Physics.Matter.Image {
   /** Y coordinate of the top edge of the fruit. */
   get top(): number {
     return this.y - this.radius;
+  }
+
+  /** Current speed of the body in game units per physics step. */
+  get speed(): number {
+    return this.body ? (this.body as MatterJS.BodyType).speed : 0;
+  }
+
+  /** Accumulates the time the fruit has been resting, resetting it when it moves. */
+  trackRest(deltaMs: number, restSpeed: number): void {
+    this.restingMs = this.speed < restSpeed ? this.restingMs + deltaMs : 0;
+  }
+
+  /** Turns the fruit into an invisible static body: a cheap floor for the fruits above. */
+  freeze(): void {
+    this.isFrozen = true;
+    this.setStatic(true);
+    this.setVisible(false);
   }
 }

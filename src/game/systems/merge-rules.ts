@@ -4,6 +4,8 @@ import { MAX_MERGE_BONUS } from '@/game/constants/gameplay';
 /** Minimal shape needed to decide whether two objects can merge. */
 export interface Mergeable {
   readonly level: number;
+  /** Frozen fruits (tower mode) are part of the static floor and never merge. */
+  readonly isFrozen: boolean;
   isMerging: boolean;
 }
 
@@ -13,7 +15,7 @@ export interface Mergeable {
  * (`isMerging = true`) guarantees it takes part in only one merge.
  */
 export function tryReserveMerge(a: Mergeable, b: Mergeable): boolean {
-  if (a === b || a.isMerging || b.isMerging || a.level !== b.level) {
+  if (a === b || a.level !== b.level || a.isMerging || b.isMerging || a.isFrozen || b.isFrozen) {
     return false;
   }
   a.isMerging = true;

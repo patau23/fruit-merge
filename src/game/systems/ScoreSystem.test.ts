@@ -14,6 +14,10 @@ function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & 
     set: (key, value) => {
       data[key] = value;
     },
+    remove: (key) => {
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      delete data[key];
+    },
   };
 }
 

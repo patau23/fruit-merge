@@ -1,6 +1,7 @@
 export interface KeyValueStorage {
   get(key: string): string | null;
   set(key: string, value: string): void;
+  remove(key: string): void;
 }
 
 /**
@@ -20,6 +21,13 @@ export const browserStorage: KeyValueStorage = {
       window.localStorage.setItem(key, value);
     } catch {
       // Ignore: the value simply won't persist.
+    }
+  },
+  remove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Ignore.
     }
   },
 };

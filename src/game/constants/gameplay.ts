@@ -43,4 +43,5 @@ export const REGISTRY_KEYS = {
 export const STORAGE_KEYS = {
   bestScore: 'fruit-merge:best-score',
   muted: 'fruit-merge:muted',
+  tower: 'fruit-merge:tower',
 } as const;

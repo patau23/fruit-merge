@@ -9,6 +9,7 @@ import { createSeededRandom } from '@/game/utils/random';
 export const TextureKeys = {
   Particle: 'particle',
   Background: 'background',
+  Stars: 'stars',
 } as const;
 
 /**
@@ -85,8 +86,27 @@ function generateBackgroundTexture(scene: Phaser.Scene): void {
   });
 }
 
+/** Tileable star field for the tower background. */
+function generateStarsTexture(scene: Phaser.Scene): void {
+  const width = GAME_WIDTH * RENDER_SCALE;
+  const height = GAME_HEIGHT * RENDER_SCALE;
+  createCanvasTexture(scene, TextureKeys.Stars, width, height, (ctx) => {
+    const random = createSeededRandom(7);
+    for (let i = 0; i < 140; i++) {
+      const x = random() * width;
+      const y = random() * height;
+      const radius = (0.4 + random() * random() * 1.6) * RENDER_SCALE;
+      ctx.fillStyle = `rgba(255, 255, 255, ${String(0.35 + random() * 0.65)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
 export function generateTextures(scene: Phaser.Scene): void {
   generateFruitTextures(scene);
   generateParticleTexture(scene);
   generateBackgroundTexture(scene);
+  generateStarsTexture(scene);
 }

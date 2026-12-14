@@ -3,7 +3,9 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '@/game/constants/display';
 import { Colors } from '@/game/constants/theme';
 import { BootScene } from '@/game/scenes/BootScene';
-import { GameScene } from '@/game/scenes/GameScene';
+import { ClassicScene } from '@/game/scenes/ClassicScene';
+import { MenuScene } from '@/game/scenes/MenuScene';
+import { TowerScene } from '@/game/scenes/TowerScene';
 import { UIScene } from '@/game/scenes/UIScene';
 
 /** Gravity applied to every Matter body (1 = Matter.js default). */
@@ -43,5 +45,5 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
       debug: PHYSICS_DEBUG,
     },
   },
-  scene: [BootScene, GameScene, UIScene],
+  scene: [BootScene, MenuScene, ClassicScene, TowerScene, UIScene],
 };
