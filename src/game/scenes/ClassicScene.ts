@@ -1,6 +1,6 @@
 import { RENDER_SCALE } from '@/game/constants/display';
 import { GameEvents } from '@/game/constants/events';
-import { DANGER_GRACE_MS, GAME_OVER_DELAY_MS } from '@/game/constants/gameplay';
+import { DANGER_GRACE_MS, GAME_OVER_DELAY_MS, WALL_FRICTION } from '@/game/constants/gameplay';
 import {
   CONTAINER,
   CONTAINER_WIDTH,
@@ -86,7 +86,7 @@ export class ClassicScene extends PlayScene {
     const half = WALL_THICKNESS / 2;
     const wallHeight = bottom - WALL_TOP;
     const wallCenterY = WALL_TOP + wallHeight / 2;
-    const options = { isStatic: true, label: 'wall', friction: 0.3 };
+    const options = { isStatic: true, label: 'wall', friction: WALL_FRICTION };
 
     this.matter.add.rectangle(left - half, wallCenterY, WALL_THICKNESS, wallHeight, options);
     this.matter.add.rectangle(right + half, wallCenterY, WALL_THICKNESS, wallHeight, options);

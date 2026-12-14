@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 
 import { gameConfig } from '@/game/config/game.config';
+import { silenceWhenHidden } from '@/game/utils/audio';
 
 import '@/styles/global.css';
 
 export const game = new Phaser.Game(gameConfig);
+silenceWhenHidden(game);
 
 declare global {
   interface Window {

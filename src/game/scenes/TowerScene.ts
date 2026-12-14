@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 
 import { GAME_HEIGHT, GAME_WIDTH } from '@/game/constants/display';
 import { GameEvents } from '@/game/constants/events';
+import { WALL_FRICTION } from '@/game/constants/gameplay';
 import { CONTAINER, CONTAINER_WIDTH, WALL_THICKNESS } from '@/game/constants/layout';
 import { SceneKeys } from '@/game/constants/scene-keys';
 import {
@@ -100,7 +101,7 @@ export class TowerScene extends PlayScene {
   }
 
   private createWalls(): void {
-    const options = { isStatic: true, label: 'wall', friction: 0.3 };
+    const options = { isStatic: true, label: 'wall', friction: WALL_FRICTION };
     const half = WALL_THICKNESS / 2;
     this.leftWall = this.matter.add.rectangle(
       CONTAINER.left - half,

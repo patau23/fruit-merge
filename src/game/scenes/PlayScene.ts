@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 
 import { GameEvents } from '@/game/constants/events';
-import { MERGE_GROW_MS, MERGE_START_SCALE } from '@/game/constants/gameplay';
+import { MERGE_GROW_MS, MERGE_START_SCALE, ROLLING_DAMPING } from '@/game/constants/gameplay';
 import { CONTAINER, CONTAINER_WIDTH } from '@/game/constants/layout';
 import { SceneKeys } from '@/game/constants/scene-keys';
 import { Colors } from '@/game/constants/theme';
 import { Fruit, FRUIT_BASE_SCALE } from '@/game/entities/Fruit';
 import { type DropOptions, DropSystem } from '@/game/systems/DropSystem';
 import { EffectsSystem } from '@/game/systems/EffectsSystem';
+import { type BlastSource, blastKick } from '@/game/systems/blast';
 import { resolveMerge } from '@/game/systems/merge-rules';
 import { MergeSystem } from '@/game/systems/MergeSystem';
 import { SoundSystem } from '@/game/systems/SoundSystem';
@@ -55,6 +56,13 @@ export abstract class PlayScene extends Phaser.Scene {
     this.effects = new EffectsSystem(this);
     this.merges = new MergeSystem(this, (a, b) => {
       this.mergeFruits(a, b);
+    });
+    // Once per physics step (not per frame), so it does not depend on the screen's refresh rate.
+    // The world drops its listeners when the scene shuts down.
+    this.matter.world.on(Phaser.Physics.Matter.Events.BEFORE_UPDATE, () => {
+      for (const fruit of this.fruits) {
+        fruit.dampRoll(ROLLING_DAMPING);
+      }
     });
     this.drop = new DropSystem(
       this,
@@ -120,6 +128,8 @@ export abstract class PlayScene extends Phaser.Scene {
     const x = (a.x + b.x) / 2;
     const y = (a.y + b.y) / 2;
     const { level, definition } = a;
+    // Room the pair took up, measured from its centre: where the blast starts at full strength.
+    const pairExtent = Math.hypot(a.x - b.x, a.y - b.y) / 2 + definition.radius;
     this.removeFruit(a);
     this.removeFruit(b);
 
@@ -127,6 +137,8 @@ export abstract class PlayScene extends Phaser.Scene {
     this.addScore(outcome.points);
 
     if (outcome.kind === 'vanish') {
+      // Two of the largest fruits: the strongest pop in the game.
+      this.blast({ x, y, radius: pairExtent, level: level + 1 });
       this.effects.vanish(x, y, definition.radius, definition.color, outcome.points);
       this.sounds.playMaxMerge();
       return;
@@ -149,7 +161,22 @@ export abstract class PlayScene extends Phaser.Scene {
       ease: Phaser.Math.Easing.Back.Out,
     });
 
+    const blastRadius = Math.max(radius, pairExtent);
+    this.blast({ x: merged.x, y: merged.y, radius: blastRadius, level: outcome.level }, merged);
     this.effects.merge(merged.x, merged.y, radius, color, outcome.level, outcome.points);
     this.sounds.playMerge(outcome.level);
+  }
+
+  /** Pushes the fruits around a merge away from it; bigger merges push harder and further. */
+  private blast(source: BlastSource, exclude?: Fruit): void {
+    for (const fruit of this.fruits) {
+      if (fruit === exclude || fruit.isFrozen || fruit.isMerging) {
+        continue;
+      }
+      const kick = blastKick(source, { x: fruit.x, y: fruit.y, radius: fruit.radius });
+      if (kick) {
+        fruit.kick(kick.x, kick.y);
+      }
+    }
   }
 }

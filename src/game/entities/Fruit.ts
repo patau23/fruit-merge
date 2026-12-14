@@ -55,6 +55,24 @@ export class Fruit extends Phaser.Physics.Matter.Image {
     return this.body ? (this.body as MatterJS.BodyType).speed : 0;
   }
 
+  /** Adds a velocity change (game units per physics step), e.g. from a merge blast. */
+  kick(dx: number, dy: number): void {
+    const body = this.body as MatterJS.BodyType | null;
+    if (!body || this.isFrozen) {
+      return;
+    }
+    this.setVelocity(body.velocity.x + dx, body.velocity.y + dy);
+    this.restingMs = 0;
+  }
+
+  /** Slows the spin by `share` (0…1); called every physics step as rolling resistance. */
+  dampRoll(share: number): void {
+    const body = this.body as MatterJS.BodyType | null;
+    if (body && !this.isFrozen && body.angularVelocity !== 0) {
+      this.setAngularVelocity(body.angularVelocity * (1 - share));
+    }
+  }
+
   /** Accumulates the time the fruit has been resting, resetting it when it moves. */
   trackRest(deltaMs: number, restSpeed: number): void {
     this.restingMs = this.speed < restSpeed ? this.restingMs + deltaMs : 0;

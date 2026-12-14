@@ -10,12 +10,13 @@ export class EffectsSystem {
   constructor(private readonly scene: Phaser.Scene) {}
 
   merge(x: number, y: number, radius: number, color: number, level: number, points: number): void {
-    this.burst(x, y, radius, color);
-    this.ring(x, y, radius, color);
+    // A small "pop": a few short-lived sparks and a thin ring just past the fruit's edge.
+    this.pop(x, y, radius, color, level);
+    this.ring(x, y, radius, color, 1.2, 2, 220);
     this.scorePopup(x, y - radius * 0.3, points);
 
     if (level >= BIG_MERGE_LEVEL) {
-      this.scene.cameras.main.shake(180, 0.006);
+      this.scene.cameras.main.shake(120, 0.003);
       this.vibrate(35);
     } else {
       this.vibrate(10);
@@ -24,7 +25,7 @@ export class EffectsSystem {
 
   vanish(x: number, y: number, radius: number, color: number, points: number): void {
     this.burst(x, y, radius * 1.5, color, 60);
-    this.ring(x, y, radius * 1.4, 0xffffff);
+    this.ring(x, y, radius * 1.4, 0xffffff, 1.5, 4, 320);
     this.scorePopup(x, y, points, 40);
     this.scene.cameras.main.flash(250, 255, 255, 255);
     this.scene.cameras.main.shake(300, 0.01);
@@ -54,13 +55,45 @@ export class EffectsSystem {
     });
   }
 
-  private ring(x: number, y: number, radius: number, color: number): void {
-    const ring = this.scene.add.circle(x, y, radius).setStrokeStyle(4, color, 0.9).setDepth(9);
+  /** Merge sparks: few, slow and short-lived; slightly more for bigger fruits. */
+  private pop(x: number, y: number, radius: number, color: number, level: number): void {
+    const emitter = this.scene.add.particles(x, y, TextureKeys.Particle, {
+      emitting: false,
+      speed: { min: 40 + radius * 0.6, max: 70 + radius * 1.2 },
+      angle: { min: 0, max: 360 },
+      lifespan: { min: 160, max: 280 },
+      scale: { start: 0.5 / RENDER_SCALE, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: [color, 0xffffff],
+    });
+    emitter.setDepth(10);
+    // Emit from the fruit's edge, not its centre, so the sparks are not hidden behind it.
+    emitter.addEmitZone({
+      type: 'edge',
+      source: new Phaser.Geom.Circle(0, 0, radius * 0.9),
+      quantity: 6 + level,
+    });
+    emitter.explode(6 + level);
+    this.scene.time.delayedCall(400, () => {
+      emitter.destroy();
+    });
+  }
+
+  private ring(
+    x: number,
+    y: number,
+    radius: number,
+    color: number,
+    toScale: number,
+    width: number,
+    duration: number,
+  ): void {
+    const ring = this.scene.add.circle(x, y, radius).setStrokeStyle(width, color, 0.8).setDepth(9);
     this.scene.tweens.add({
       targets: ring,
-      scale: 1.5,
+      scale: toScale,
       alpha: 0,
-      duration: 320,
+      duration,
       ease: Phaser.Math.Easing.Cubic.Out,
       onComplete: () => {
         ring.destroy();
